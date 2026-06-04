@@ -1,11 +1,13 @@
-﻿internal class Program
+using System;
+
+internal class Program
 {
+    private static Robot[] robots = new Robot[50]; 
+    private static Random rand = new Random();
+
     private static void Main(string[] args)
     {
-
         int eleccion;
-        List<Robot> robots = new List<Robot>();
-
         do
         {
             eleccion = Menu();
@@ -13,124 +15,181 @@
             switch (eleccion)
             {
                 case 1:
-                    GenerarRobot(robots);
+                    GenerarRobot();
                     break;
-
                 case 2:
-                    RenombrarRobot(robots);
+                    RenombrarRobot();
                     break;
-
                 case 3:
-                    VerRobotPorLista(robots);
+                    VerRobotPorPosicion();
                     break;
-
                 case 4:
-                    EliminarRobot(robots);
+                    EliminarRobot();
                     break;
-
                 case 5:
-                    ListarRobots(robots);
+                    ListarRobots();
                     break;
-
                 case 6:
                     Console.WriteLine("Saliendo del programa...");
                     break;
             }
-
         } while (eleccion != 6);
     }
 
     public static int Menu()
     {
         int opcion;
-
         do
         {
-            Console.WriteLine("--- MENÚ ---");
+            Console.WriteLine("--- MENU ---");
             Console.WriteLine("1. Generar robot");
-            Console.WriteLine("2. Renombrar robot");
-            Console.WriteLine("3. Ver robot por lista");
+            Console.WriteLine("2. Renombrar robot (Restablecer)");
+            Console.WriteLine("3. Ver robot por posicion");
             Console.WriteLine("4. Eliminar robot");
             Console.WriteLine("5. Listar todos los robots");
             Console.WriteLine("6. Salir");
-            Console.Write("Seleccione una opción: ");
-            opcion = Convert.ToInt32(Console.ReadLine());
+            Console.Write("Seleccione una opcion: ");
+            
+            if (!int.TryParse(Console.ReadLine(), out opcion)) 
+                opcion = 0;
 
         } while (opcion < 1 || opcion > 6);
 
         return opcion;
     }
 
-    public static void GenerarRobot(List<Robot> robots)
+    public static string GenerarNombreUnico()
     {
-        var rand = new Random();
+        string letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        string nombreGenerado;
+        bool esDuplicado;
+
+        do
+        {
+            esDuplicado = false;
+            char letra1 = letras[rand.Next(0, letras.Length)];
+            char letra2 = letras[rand.Next(0, letras.Length)];
+            int digitos = rand.Next(100, 1000); 
+
+            nombreGenerado = $"{letra1}{letra2}{digitos}";
+
+            for (int i = 0; i < robots.Length; i++)
+            {
+                if (robots[i] != null && robots[i].Nombre == nombreGenerado)
+                {
+                    esDuplicado = true;
+                    break;
+                }
+            }
+        } while (esDuplicado);
+
+        return nombreGenerado;
+    }
+
+    public static void GenerarRobot()
+    {
+        int posicionLibre = -1;
+        for (int i = 0; i < robots.Length; i++)
+        {
+            if (robots[i] == null)
+            {
+                posicionLibre = i;
+                break;
+            }
+        }
+
+        if (posicionLibre == -1)
+        {
+            Console.WriteLine("La fabrica esta llena, no se pueden construir mas robots.");
+            return;
+        }
+
+        Console.WriteLine("Seleccione el modelo de robot: 1. R2D2 | 2. C3PO | 3. BBB");
+        string opcionModelo = Console.ReadLine();
+        string modeloAsignado = "";
+
+        if (opcionModelo == "1") modeloAsignado = "R2D2";
+        else if (opcionModelo == "2") modeloAsignado = "C3PO";
+        else if (opcionModelo == "3") modeloAsignado = "BBB";
+        else
+        {
+            Console.WriteLine("Modelo no valido. Operacion cancelada.");
+            return;
+        }
+
         Robot nuevoRobot = new Robot();
+        nuevoRobot.Nombre = GenerarNombreUnico();
+        nuevoRobot.Modelo = modeloAsignado;
 
-        System.Console.WriteLine("Ingrese el nombre del robot: ");
-        nuevoRobot.Nombre = Console.ReadLine();
-        nuevoRobot.Nombre = nuevoRobot.Nombre + rand.Next(1, 10).ToString() + rand.Next(1, 10).ToString() + rand.Next(1, 10).ToString();
-        System.Console.WriteLine("Ingrese el modelo del robot: ");
-        nuevoRobot.modelo = Console.ReadLine();
-        robots.Add(nuevoRobot);
-
-        Console.WriteLine($"Robot generado con nombre: {nuevoRobot.Nombre} y modelo: {nuevoRobot.modelo}");
+        robots[posicionLibre] = nuevoRobot;
+        Console.WriteLine($"Robot generado con exito en la posicion {posicionLibre}. Nombre: {nuevoRobot.Nombre}, Modelo: {nuevoRobot.Modelo}");
     }
 
-    public static void ListarRobots(List<Robot> robots)
+    public static void ListarRobots()
     {
-        Console.WriteLine("--- Lista de Robots ---");
-        foreach (var robot in robots)
+        Console.WriteLine("--- Lista de Robots en la Fabrica ---");
+        bool algunRobot = false;
+
+        for (int i = 0; i < robots.Length; i++)
         {
-            Console.WriteLine($"Nombre: {robot.Nombre}, Modelo: {robot.modelo}");
+            if (robots[i] != null)
+            {
+                Console.WriteLine($"Posicion {i} -> Nombre: {robots[i].Nombre}, Modelo: {robots[i].Modelo}");
+                algunRobot = true;
+            }
         }
+
+        if (!algunRobot) Console.WriteLine("No hay ningun robot en la fabrica.");
     }
 
-    public static void RenombrarRobot(List<Robot> robots)
+    public static void RenombrarRobot()
     {
-        System.Console.WriteLine("Ingrese la posicion del robot que desea renombrar: ");
-        int posicion = Convert.ToInt32(Console.ReadLine());
-
-        if (posicion >= 0 && posicion < robots.Count)
+        Console.Write("Ingrese la posicion del robot que desea restablecer de fabrica: ");
+        if (int.TryParse(Console.ReadLine(), out int posicion))
         {
-            System.Console.WriteLine("Ingrese el nuevo nombre del robot: ");
-            robots[posicion].Nombre = Console.ReadLine();
-            robots[posicion].Nombre = robots[posicion].Nombre + new Random().Next(1, 10).ToString() + new Random().Next(1, 10).ToString() + new Random().Next(1, 10).ToString();
-            System.Console.WriteLine("Robot renombrado correctamente.");
-        }
-        else
-        {
-            System.Console.WriteLine("Posición inválida.");
-        }
-    }
-
-    public static void VerRobotPorLista(List<Robot> robots)
-    {
-        System.Console.WriteLine("Ingrese la posicion del robot que desea ver: ");
-        int posicion = Convert.ToInt32(Console.ReadLine());
-
-        if (posicion >= 0 && posicion < robots.Count)
-        {
-            Console.WriteLine($"Nombre: {robots[posicion].Nombre}, Modelo: {robots[posicion].modelo}");
-        }
-        else
-        {
-            System.Console.WriteLine("Posición inválida.");
+            if (posicion >= 0 && posicion < robots.Length && robots[posicion] != null)
+            {
+                string antiguoNombre = robots[posicion].Nombre;
+                robots[posicion].Nombre = GenerarNombreUnico();
+                Console.WriteLine($"Robot restablecido. Antiguo: {antiguoNombre} -> Nuevo Nombre: {robots[posicion].Nombre}");
+            }
+            else
+            {
+                Console.WriteLine("Posicion vacia o invalida.");
+            }
         }
     }
 
-    public static void EliminarRobot(List<Robot> robots)
+    public static void VerRobotPorPosicion()
     {
-        System.Console.WriteLine("Ingrese la posicion del robot que desea eliminar: ");
-        int posicion = Convert.ToInt32(Console.ReadLine());
-
-        if (posicion >= 0 && posicion < robots.Count)
+        Console.Write("Ingrese la posicion del robot que desea ver: ");
+        if (int.TryParse(Console.ReadLine(), out int posicion))
         {
-            robots.RemoveAt(posicion);
-            System.Console.WriteLine("Robot eliminado correctamente.");
+            if (posicion >= 0 && posicion < robots.Length && robots[posicion] != null)
+            {
+                Console.WriteLine($"[POSICION {posicion}] Nombre: {robots[posicion].Nombre}, Modelo: {robots[posicion].Modelo}");
+            }
+            else
+            {
+                Console.WriteLine("No hay ningun robot en esa posicion.");
+            }
         }
-        else
+    }
+
+    public static void EliminarRobot()
+    {
+        Console.Write("Ingrese la posicion del robot que desea eliminar: ");
+        if (int.TryParse(Console.ReadLine(), out int posicion))
         {
-            System.Console.WriteLine("Posición inválida.");
+            if (posicion >= 0 && posicion < robots.Length && robots[posicion] != null)
+            {
+                robots[posicion] = null;
+                Console.WriteLine("Robot eliminado de la fabrica correctamente.");
+            }
+            else
+            {
+                Console.WriteLine("Posicion invalida o ya vacia.");
+            }
         }
     }
 }
@@ -138,5 +197,5 @@
 internal class Robot
 {
     public string Nombre { get; set; }
-    public string modelo { get; set; }
+    public string Modelo { get; set; }
 }
